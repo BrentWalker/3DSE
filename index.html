@@ -177,6 +177,15 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(35,1,0.1,100);
 camera.position.set(0,0,14);
+let camDist=12;
+function updateCam(){
+  const portrait=stage.clientWidth<stage.clientHeight*1.2;
+  const fov=portrait?30:20, ref=portrait?48:35;
+  camera.fov=fov;
+  camera.position.z=camDist*Math.tan(ref*Math.PI/360)/Math.tan(fov*Math.PI/360);
+  camera.far=200;
+  camera.updateProjectionMatrix();
+}
 const bar=new THREE.Group();
 scene.add(bar);
 
@@ -349,23 +358,30 @@ function makeDial(el,o){
   }
   let drag=null, lastTap=0;
   el.addEventListener('pointerdown',e=>{
-    const now=Date.now();
-    if(now-lastTap<300){v=o.value;draw();lastTap=0;return;}
-    lastTap=now;
-    drag={y:e.clientY,x:e.clientX,v};el.setPointerCapture(e.pointerId);
+    drag={y:e.clientY,x:e.clientX,v,t:Date.now(),moved:false};
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
   });
   el.addEventListener('pointermove',e=>{
     if(!drag) return;
-    const d=((drag.y-e.clientY)+(e.clientX-drag.x))/160*(o.max-o.min);
+    const dx=e.clientX-drag.x, dy=drag.y-e.clientY;
+    if(Math.abs(dx)+Math.abs(dy)>6) drag.moved=true;
+    const d=(dy+dx)/160*(o.max-o.min);
     v=Math.min(o.max,Math.max(o.min,drag.v+d)); draw();
   });
-  const end=()=>{drag=null;};
-  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el.addEventListener('pointerup',()=>{
+    if(!drag) return;
+    const tap=!drag.moved&&Date.now()-drag.t<250;
+    drag=null;
+    if(!tap){lastTap=0;return;}
+    const now=Date.now();
+    if(now-lastTap<350){v=o.value;draw();lastTap=0;} else lastTap=now;
+  });
+  el.addEventListener('pointercancel',()=>{drag=null;});
   draw();
 }
 makeDial($('#dTilt'),{label:'Tilt',min:-1.2,max:1.2,value:0.38,fmt:v=>Math.round(v*57.3)+'°',onChange:v=>{bar.rotation.x=v;}});
 makeDial($('#dSpin'),{label:'Spin',min:-Math.PI,max:Math.PI,value:-0.5,fmt:v=>Math.round(v*57.3)+'°',onChange:v=>{bar.rotation.y=v;}});
-makeDial($('#dZoom'),{label:'Zoom',min:6,max:22,value:12,fmt:v=>(12/v).toFixed(2)+'x',onChange:v=>{camera.position.z=v;}});
+makeDial($('#dZoom'),{label:'Zoom',min:6,max:22,value:12,fmt:v=>(12/v).toFixed(2)+'x',onChange:v=>{camDist=v;updateCam();}});
 
 /* ---------- Slice extraction (masked ISTFT) ---------- */
 function ramp(u){u=Math.min(1,Math.max(0,u));return u*u*(3-2*u);}
@@ -581,8 +597,7 @@ function loadDemo(){
 function resize(){
   const w=stage.clientWidth, h=stage.clientHeight;
   renderer.setSize(w,h,false); camera.aspect=w/h;
-  camera.fov=w<h*1.2?48:35;
-  camera.updateProjectionMatrix();
+  updateCam();
 }
 new ResizeObserver(resize).observe(stage);
 resize();
