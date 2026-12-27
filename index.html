@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Wave</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="3D Wave">
+<meta name="theme-color" content="#313043">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120c09;--panel:#1d140f;--line:#3a2a20;--text:#f3e6d6;--mute:#a8927e;--caramel:#e0a050;--nougat:#f6dfb8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif}
+body{max-width:720px;margin:0 auto;padding:14px 14px 28px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+h1{font-size:20px;font-weight:500;margin:0;letter-spacing:.02em}
+h1 span{color:var(--caramel)}
+.sub{font-size:12px;color:var(--mute);font-family:'JetBrains Mono',monospace}
+#stage{position:relative;height:52vh;min-height:300px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#21160f 0%,#0d0806 75%)}
+#c{display:block;width:100%;height:100%;touch-action:none}
+#status{position:absolute;left:12px;top:10px;font:11px 'JetBrains Mono',monospace;color:var(--mute);pointer-events:none}
+#legend{position:absolute;left:12px;bottom:10px;right:12px;font:11px 'JetBrains Mono',monospace;color:var(--mute);pointer-events:none;display:flex;gap:14px;flex-wrap:wrap}
+#legend b{color:var(--nougat);font-weight:400}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button,.btn{font:500 14px 'Space Grotesk',sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer;flex:1;text-align:center;min-width:90px}
+button:active,.btn:active{transform:scale(.98)}
+#playAll,#aud{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+button.held{background:var(--nougat);color:#2a1606;border-color:var(--nougat)}
+button.primary{background:var(--caramel);color:#2a1606;border-color:var(--caramel)}
+.panel{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.ptitle{font:11px 'JetBrains Mono',monospace;color:var(--mute);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}
+.dials{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dial{display:flex;flex-direction:column;align-items:center;touch-action:none;user-select:none;cursor:ns-resize}
+.dial svg{width:74px;height:74px}
+.dial .track{fill:#160f0b;stroke:var(--line);stroke-width:2}
+.dial .arc{fill:none;stroke:var(--caramel);stroke-width:4;stroke-linecap:round}
+.dial .tick{stroke:var(--nougat);stroke-width:3;stroke-linecap:round}
+.dl{font-size:13px;margin-top:2px}
+.dv{font:11px 'JetBrains Mono',monospace;color:var(--mute)}
+.range{margin:6px 0 12px}
+.rl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.rv{font:12px 'JetBrains Mono',monospace;color:var(--nougat)}
+.dual{position:relative;height:34px}
+.dual::before{content:"";position:absolute;left:0;right:0;top:15px;height:4px;border-radius:2px;background:#0f0a07;border:1px solid var(--line)}
+.fill{position:absolute;top:13px;height:10px;border-radius:5px;background:var(--caramel);cursor:grab;touch-action:none}
+.fill::after{content:"";position:absolute;left:12px;right:12px;top:-12px;bottom:-12px}
+.fill.grab{background:var(--nougat);cursor:grabbing}
+.dual input{position:absolute;left:0;top:0;width:100%;height:34px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}
+.dual input::-webkit-slider-runnable-track{background:transparent;height:34px}
+.dual input::-moz-range-track{background:transparent}
+.dual input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:26px;height:26px;margin-top:4px;border-radius:50%;background:var(--nougat);border:3px solid #2a1606;cursor:pointer}
+.dual input::-moz-range-thumb{pointer-events:auto;width:22px;height:22px;border-radius:50%;background:var(--nougat);border:3px solid #2a1606;cursor:pointer}
+.hint{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>3D <span>Wave</span></h1>
+  <div class="sub">3D sample engine · prototype</div>
+</header>
+
+<div class="panel" style="margin:0 0 12px">
+  <div class="ptitle">View</div>
+  <div class="dials">
+    <div class="dial" id="dTilt"></div>
+    <div class="dial" id="dSpin"></div>
+    <div class="dial" id="dZoom"></div>
+  </div>
+</div>
+
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="status">Loading…</div>
+  <div id="legend"><span><b>Length</b> time</span><span><b>Height</b> frequency</span><span><b>Depth</b> stereo, L back, R front</span></div>
+</div>
+
+<div class="row">
+  <label class="btn">Load sample<input id="file" type="file" accept="audio/*" hidden></label>
+  <button id="demo">Demo loop</button>
+  <button id="playAll">Hold: play full</button>
+</div>
+
+<div class="panel">
+  <div class="ptitle">Slice</div>
+  <div class="range" data-k="t"><div class="rl"><span>Time</span><span class="rv"></span></div><div class="dual"><div class="fill"></div><input class="lo" type="range" min="0" max="1000"><input class="hi" type="range" min="0" max="1000"></div></div>
+  <div class="range" data-k="f"><div class="rl"><span>Frequency</span><span class="rv"></span></div><div class="dual"><div class="fill"></div><input class="lo" type="range" min="0" max="1000"><input class="hi" type="range" min="0" max="1000"></div></div>
+  <div class="range" data-k="s"><div class="rl"><span>Stereo</span><span class="rv"></span></div><div class="dual"><div class="fill"></div><input class="lo" type="range" min="0" max="1000"><input class="hi" type="range" min="0" max="1000"></div></div>
+  <div class="range"><div class="rl"><span>Edge softness</span><span class="rv" id="softV"></span></div><input id="soft" type="range" min="0" max="100" value="50" style="width:100%;accent-color:#e0a050"></div>
+  <div class="row" style="margin-top:4px">
+    <button id="aud" class="primary">Hold: audition slice</button>
+    <button id="stop">Stop</button>
+  </div>
+  <div class="hint">Drag a dial up or down to turn it, double tap to reset. The slice is copied out of the sample, the original stays whole.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const statusEl=$('#status');
+let actx=null;
+function ac(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+
+/* ---------- FFT ---------- */
+const N=2048, HOP=512, NB=N/2+1;
+const rev=new Uint32Array(N);
+for(let i=0;i<N;i++){let r=0,x=i;for(let b=0;b<11;b++){r=(r<<1)|(x&1);x>>=1;}rev[i]=r;}
+const cosT=new Float32Array(N/2), sinT=new Float32Array(N/2);
+for(let i=0;i<N/2;i++){cosT[i]=Math.cos(2*Math.PI*i/N);sinT[i]=-Math.sin(2*Math.PI*i/N);}
+const win=new Float32Array(N);
+for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+function fft(re,im){
+  for(let i=0;i<N;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let size=2;size<=N;size<<=1){
+    const half=size>>1, step=N/size;
+    for(let i=0;i<N;i+=size){
+      for(let j=0,k=0;j<half;j++,k+=step){
+        const a=i+j,b=a+half;
+        const tr=re[b]*cosT[k]-im[b]*sinT[k];
+        const ti=re[b]*sinT[k]+im[b]*cosT[k];
+        re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
+      }
+    }
+  }
+}
+
+/* ---------- Analysis ---------- */
+const FB=48, SD=20, FMIN=30, FMAX=18000;
+const LX=8, LY=2.4, LZ=1.6;
+let S=null;
+
+function analyze(L,R,sr,name){
+  const maxLen=Math.floor(sr*20);
+  let len=Math.min(L.length,maxLen);
+  const n=Math.max(len,N);
+  const Lp=new Float32Array(n), Rp=new Float32Array(n);
+  Lp.set(L.subarray(0,len)); Rp.set(R.subarray(0,len));
+  const frames=Math.floor((n-N)/HOP)+1;
+  const Lr=new Float32Array(frames*NB), Li=new Float32Array(frames*NB), Rr=new Float32Array(frames*NB), Ri=new Float32Array(frames*NB);
+  const re=new Float32Array(N), im=new Float32Array(N);
+  for(let f=0;f<frames;f++){
+    const off=f*HOP, base=f*NB;
+    for(let i=0;i<N;i++){re[i]=Lp[off+i]*win[i];im[i]=0;}
+    fft(re,im);
+    for(let k=0;k<NB;k++){Lr[base+k]=re[k];Li[base+k]=im[k];}
+    for(let i=0;i<N;i++){re[i]=Rp[off+i]*win[i];im[i]=0;}
+    fft(re,im);
+    for(let k=0;k<NB;k++){Rr[base+k]=re[k];Ri[base+k]=im[k];}
+  }
+  S={L:Lp.subarray(0,len),R:Rp.subarray(0,len),sr,len,frames,Lr,Li,Rr,Ri,name,dur:len/sr};
+  buildVoxels();
+}
+
+/* ---------- Three.js scene ---------- */
+const canvas=$('#c'), stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,0.1,100);
+camera.position.set(0,0,14);
+const bar=new THREE.Group();
+scene.add(bar);
+
+const shell=new THREE.Mesh(new THREE.BoxGeometry(LX,LY,LZ),new THREE.MeshBasicMaterial({color:0x4a2a18,transparent:true,opacity:0.10,depthWrite:false}));
+bar.add(shell);
+const shellEdges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(LX,LY,LZ)),new THREE.LineBasicMaterial({color:0x6b4a33,transparent:true,opacity:0.8}));
+bar.add(shellEdges);
+
+const selGroup=new THREE.Group();
+const selFill=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xe0a050,transparent:true,opacity:0.07,depthWrite:false}));
+const selEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xf0b060}));
+selGroup.add(selFill); selGroup.add(selEdge);
+bar.add(selGroup);
+
+const playhead=new THREE.Mesh(new THREE.PlaneGeometry(LZ,LY),new THREE.MeshBasicMaterial({color:0xf6dfb8,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));
+playhead.rotation.y=Math.PI/2;
+playhead.visible=false;
+bar.add(playhead);
+
+function dotTex(){
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.35,'rgba(255,255,255,.7)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+const ptsMat=new THREE.PointsMaterial({size:0.11,map:dotTex(),vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
+let points=null, vox=null;
+
+function buildVoxels(){
+  const {sr,frames,Lr,Li,Rr,Ri}=S;
+  const TC=Math.min(frames,200);
+  const bandK=new Int16Array(NB);
+  const lr=Math.log(FMAX/FMIN);
+  for(let k=0;k<NB;k++){
+    const fr=k*sr/N;
+    if(fr<FMIN){bandK[k]=-1;continue;}
+    const b=Math.floor(Math.log(fr/FMIN)/lr*FB);
+    bandK[k]=b>=FB?-1:b;
+  }
+  const E=new Float32Array(TC*FB*SD);
+  for(let f=0;f<frames;f++){
+    const c=Math.min(TC-1,Math.floor(f*TC/frames)), base=f*NB;
+    for(let k=1;k<NB;k++){
+      const b=bandK[k]; if(b<0) continue;
+      const mL=Math.hypot(Lr[base+k],Li[base+k]), mR=Math.hypot(Rr[base+k],Ri[base+k]);
+      const m=mL+mR; if(m<1e-7) continue;
+      const p=(mR-mL)/m;
+      const d=Math.round((p+1)/2*(SD-1));
+      E[(c*FB+b)*SD+d]+=m;
+    }
+  }
+  let mx=0; for(let i=0;i<E.length;i++) if(E[i]>mx) mx=E[i];
+  if(mx<=0) mx=1;
+  const V=new Float32Array(E.length);
+  const hist=new Uint32Array(200);
+  for(let i=0;i<E.length;i++){
+    const v=Math.log10(1+999*E[i]/mx)/3; V[i]=v;
+    hist[Math.min(199,Math.floor(v*200))]++;
+  }
+  const MAXV=45000; let cnt=0, thrBin=0;
+  for(let h=199;h>=0;h--){cnt+=hist[h]; if(cnt>=MAXV){thrBin=h+1;break;}}
+  const thr=Math.max(0.12,thrBin/200);
+  const idx=[];
+  for(let i=0;i<V.length;i++) if(V[i]>=thr) idx.push(i);
+  const count=idx.length;
+  const pos=new Float32Array(count*3), col=new Float32Array(count*3);
+  const vv=new Float32Array(count), tt=new Float32Array(count), ff=new Float32Array(count), ss=new Float32Array(count);
+  for(let j=0;j<count;j++){
+    const i=idx[j];
+    const d=i%SD, b=Math.floor(i/SD)%FB, c=Math.floor(i/(SD*FB));
+    const tx=(c+0.5)/TC, fy=(b+0.5)/FB, sz=(d+0.5)/SD;
+    pos[j*3]=-LX/2+tx*LX; pos[j*3+1]=-LY/2+fy*LY; pos[j*3+2]=-LZ/2+sz*LZ;
+    vv[j]=(V[i]-thr)/(1-thr); tt[j]=tx; ff[j]=fy; ss[j]=sz;
+  }
+  if(points){bar.remove(points);points.geometry.dispose();}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  points=new THREE.Points(geo,ptsMat);
+  bar.add(points);
+  vox={count,vv,tt,ff,ss,col,geo};
+  updateSelection();
+  statusEl.textContent=`${S.name} · ${S.dur.toFixed(1)} s · ${count.toLocaleString()} voxels`;
+}
+
+/* ---------- Selection ---------- */
+const sel={t:[0.25,0.5],f:[0.45,1],s:[0.5,1]};
+const hz=fr=>FMIN*Math.pow(FMAX/FMIN,fr);
+const fmtHz=x=>x<1000?Math.round(x)+'Hz':(x/1000).toFixed(1)+'k';
+const fmtPan=p=>p<-0.02?'L'+Math.round(-p*100):p>0.02?'R'+Math.round(p*100):'C';
+
+function colorFor(v,inside,out,j){
+  let r,g,b;
+  if(v<0.5){const u=v/0.5;r=0.30+u*(0.88-0.30);g=0.14+u*(0.55-0.14);b=0.07+u*(0.25-0.07);}
+  else{const u=(v-0.5)/0.5;r=0.88+u*0.12;g=0.55+u*0.37;b=0.25+u*0.50;}
+  const k=inside?(0.35+0.65*v)*0.9:(0.08+0.12*v);
+  out[j]=r*k;out[j+1]=g*k;out[j+2]=b*k;
+}
+function updateSelection(){
+  const cx=-LX/2+(sel.t[0]+sel.t[1])/2*LX, cy=-LY/2+(sel.f[0]+sel.f[1])/2*LY, cz=-LZ/2+(sel.s[0]+sel.s[1])/2*LZ;
+  selGroup.position.set(cx,cy,cz);
+  selGroup.scale.set(Math.max(0.01,(sel.t[1]-sel.t[0])*LX),Math.max(0.01,(sel.f[1]-sel.f[0])*LY),Math.max(0.01,(sel.s[1]-sel.s[0])*LZ));
+  if(vox){
+    const {count,vv,tt,ff,ss,col,geo}=vox;
+    for(let j=0;j<count;j++){
+      const inside=tt[j]>=sel.t[0]&&tt[j]<=sel.t[1]&&ff[j]>=sel.f[0]&&ff[j]<=sel.f[1]&&ss[j]>=sel.s[0]&&ss[j]<=sel.s[1];
+      colorFor(vv[j],inside,col,j*3);
+    }
+    geo.attributes.color.needsUpdate=true;
+  }
+  document.querySelectorAll('.range[data-k]').forEach(el=>{
+    const k=el.dataset.k, [a,b]=sel[k];
+    let txt='';
+    if(k==='t'){const d=S?S.dur:0;txt=(a*d).toFixed(2)+'s to '+(b*d).toFixed(2)+'s';}
+    else if(k==='f'){txt=fmtHz(hz(a))+' to '+fmtHz(hz(b));}
+    else{txt=fmtPan(a*2-1)+' to '+fmtPan(b*2-1);}
+    el.querySelector('.rv').textContent=txt;
+    const fill=el.querySelector('.fill');
+    fill.style.left=(a*100)+'%'; fill.style.width=((b-a)*100)+'%';
+  });
+}
+document.querySelectorAll('.range[data-k]').forEach(el=>{
+  const k=el.dataset.k, lo=el.querySelector('.lo'), hi=el.querySelector('.hi');
+  lo.value=Math.round(sel[k][0]*1000); hi.value=Math.round(sel[k][1]*1000);
+  const on=(which)=>{
+    let a=+lo.value, b=+hi.value;
+    if(b-a<10){ if(which==='lo'){a=b-10;lo.value=a;} else {b=a+10;hi.value=b;} }
+    sel[k]=[Math.max(0,a)/1000,Math.min(1000,b)/1000];
+    updateSelection();
+  };
+  const fill=el.querySelector('.fill'), track=el.querySelector('.dual');
+  let mv=null;
+  fill.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    mv={x:e.clientX,a:sel[k][0],b:sel[k][1],w:track.clientWidth};
+    fill.classList.add('grab');
+    try{fill.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  fill.addEventListener('pointermove',e=>{
+    if(!mv) return;
+    const len=mv.b-mv.a;
+    let a=mv.a+(e.clientX-mv.x)/mv.w;
+    a=Math.min(1-len,Math.max(0,a));
+    sel[k]=[a,a+len];
+    lo.value=Math.round(a*1000); hi.value=Math.round((a+len)*1000);
+    updateSelection();
+  });
+  const endMv=()=>{mv=null;fill.classList.remove('grab');};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>fill.addEventListener(ev,endMv));
+  lo.addEventListener('input',()=>on('lo'));
+  hi.addEventListener('input',()=>on('hi'));
+});
+
+/* ---------- Dials ---------- */
+function polar(a,r){const rad=a*Math.PI/180;return[32+r*Math.sin(rad),32-r*Math.cos(rad)];}
+function makeDial(el,o){
+  el.innerHTML='<svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="22"/><path class="arc"/><line class="tick" x1="32" y1="32" x2="32" y2="14"/></svg><div class="dl">'+o.label+'</div><div class="dv"></div>';
+  const arc=el.querySelector('.arc'), tick=el.querySelector('.tick'), dv=el.querySelector('.dv');
+  let v=o.value;
+  function draw(){
+    const fr=(v-o.min)/(o.max-o.min), ang=-135+fr*270;
+    tick.setAttribute('transform','rotate('+ang+' 32 32)');
+    const [x0,y0]=polar(-135,28),[x1,y1]=polar(ang,28);
+    const large=(ang+135)>180?1:0;
+    arc.setAttribute('d',fr<0.002?'':'M'+x0+' '+y0+' A28 28 0 '+large+' 1 '+x1+' '+y1);
+    dv.textContent=o.fmt(v);
+    o.onChange(v);
+  }
+  let drag=null, lastTap=0;
+  el.addEventListener('pointerdown',e=>{
+    const now=Date.now();
+    if(now-lastTap<300){v=o.value;draw();lastTap=0;return;}
+    lastTap=now;
+    drag={y:e.clientY,x:e.clientX,v};el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const d=((drag.y-e.clientY)+(e.clientX-drag.x))/160*(o.max-o.min);
+    v=Math.min(o.max,Math.max(o.min,drag.v+d)); draw();
+  });
+  const end=()=>{drag=null;};
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  draw();
+}
+makeDial($('#dTilt'),{label:'Tilt',min:-1.2,max:1.2,value:0.38,fmt:v=>Math.round(v*57.3)+'°',onChange:v=>{bar.rotation.x=v;}});
+makeDial($('#dSpin'),{label:'Spin',min:-Math.PI,max:Math.PI,value:-0.5,fmt:v=>Math.round(v*57.3)+'°',onChange:v=>{bar.rotation.y=v;}});
+makeDial($('#dZoom'),{label:'Zoom',min:6,max:22,value:12,fmt:v=>(12/v).toFixed(2)+'x',onChange:v=>{camera.position.z=v;}});
+
+/* ---------- Slice extraction (masked ISTFT) ---------- */
+function ramp(u){u=Math.min(1,Math.max(0,u));return u*u*(3-2*u);}
+function extract(){
+  const {sr,frames,Lr,Li,Rr,Ri}=S;
+  const f0=Math.min(frames-1,Math.floor(sel.t[0]*frames));
+  const f1=Math.max(f0+1,Math.min(frames,Math.ceil(sel.t[1]*frames)));
+  const lo=Math.log2(hz(sel.f[0])), hi=Math.log2(hz(sel.f[1]));
+  const openLo=sel.f[0]<=0.001, openHi=sel.f[1]>=0.999;
+  const pLo=sel.s[0]*2-1, pHi=sel.s[1]*2-1;
+  const openL=sel.s[0]<=0.001, openR=sel.s[1]>=0.999;
+  const soft=+$('#soft').value/100;
+  const FW=1/12+soft*(1/3), PW=0.05+soft*0.35;
+  const tA=0.15+soft*0.7;
+  const wf=new Float32Array(NB);
+  for(let k=0;k<NB;k++){
+    if(k===0){wf[k]=openLo?1:0;continue;}
+    const x=Math.log2(k*sr/N);
+    const a=openLo?1:ramp((x-(lo-FW))/FW), b=openHi?1:ramp(((hi+FW)-x)/FW);
+    wf[k]=a*b;
+  }
+  const outLen=(f1-f0-1)*HOP+N;
+  const oL=new Float32Array(outLen), oR=new Float32Array(outLen);
+  const reL=new Float32Array(N), imL=new Float32Array(N), reR=new Float32Array(N), imR=new Float32Array(N);
+  const NF=f1-f0, M=new Float32Array(NF*NB);
+  const stereoOpen=openL&&openR;
+  for(let f=f0;f<f1;f++){
+    const base=f*NB, mb=(f-f0)*NB;
+    for(let k=0;k<NB;k++){
+      if(stereoOpen){M[mb+k]=1;continue;}
+      const mL=Math.hypot(Lr[base+k],Li[base+k]), mR=Math.hypot(Rr[base+k],Ri[base+k]), m=mL+mR;
+      if(m>1e-9){
+        const p=(mR-mL)/m;
+        const a=openL?1:ramp((p-(pLo-PW))/PW), b=openR?1:ramp(((pHi+PW)-p)/PW);
+        M[mb+k]=a*b;
+      } else M[mb+k]=0;
+    }
+  }
+  if(!stereoOpen){
+    for(let k=0;k<NB;k++){
+      let s=M[k];
+      for(let f=1;f<NF;f++){const i=f*NB+k;s=s*tA+M[i]*(1-tA);M[i]=s;}
+      s=M[(NF-1)*NB+k];
+      for(let f=NF-2;f>=0;f--){const i=f*NB+k;s=s*tA+M[i]*(1-tA);M[i]=s;}
+    }
+    const row=new Float32Array(NB);
+    for(let f=0;f<NF;f++){
+      const mb=f*NB;
+      for(let k=0;k<NB;k++) row[k]=M[mb+k];
+      for(let k=1;k<NB-1;k++) M[mb+k]=0.25*row[k-1]+0.5*row[k]+0.25*row[k+1];
+    }
+  }
+  for(let f=f0;f<f1;f++){
+    const base=f*NB, mb=(f-f0)*NB;
+    for(let k=0;k<NB;k++){
+      const w=wf[k]*M[mb+k];
+      reL[k]=Lr[base+k]*w; imL[k]=-Li[base+k]*w;
+      reR[k]=Rr[base+k]*w; imR[k]=-Ri[base+k]*w;
+    }
+    for(let k=1;k<N/2;k++){
+      reL[N-k]=reL[k]; imL[N-k]=-imL[k];
+      reR[N-k]=reR[k]; imR[N-k]=-imR[k];
+    }
+    fft(reL,imL); fft(reR,imR);
+    const off=(f-f0)*HOP, g=1/(N*1.5);
+    for(let i=0;i<N;i++){
+      oL[off+i]+=reL[i]*g*win[i];
+      oR[off+i]+=reR[i]*g*win[i];
+    }
+  }
+  const fade=Math.floor(sr*0.004);
+  for(let i=0;i<fade&&i<outLen;i++){const g=i/fade;oL[i]*=g;oR[i]*=g;oL[outLen-1-i]*=g;oR[outLen-1-i]*=g;}
+  let pk=0; for(let i=0;i<outLen;i++){pk=Math.max(pk,Math.abs(oL[i]),Math.abs(oR[i]));}
+  if(pk>0.98){const s=0.98/pk;for(let i=0;i<outLen;i++){oL[i]*=s;oR[i]*=s;}}
+  return {L:oL,R:oR,t0:f0*HOP/S.len,span:outLen/S.len};
+}
+
+/* ---------- Playback ---------- */
+let src=null, play=null;
+function stop(){ if(src){try{src.stop();}catch(e){} src=null;} play=null; playhead.visible=false; }
+function playBuf(L,R,t0frac,spanFrac){
+  const c=ac(); stop();
+  const buf=c.createBuffer(2,L.length,S.sr);
+  buf.getChannelData(0).set(L); buf.getChannelData(1).set(R);
+  src=c.createBufferSource(); src.buffer=buf; src.connect(c.destination);
+  src.onended=()=>{ if(play&&play.src===src){play=null;playhead.visible=false;} };
+  src.start();
+  play={src,start:c.currentTime,dur:buf.duration,t0:t0frac,span:spanFrac};
+}
+function holdToPlay(btn,startFn){
+  let held=false;
+  btn.addEventListener('pointerdown',e=>{
+    e.preventDefault(); if(!S) return;
+    held=true; btn.classList.add('held');
+    try{btn.setPointerCapture(e.pointerId);}catch(_){}
+    startFn();
+  });
+  const release=()=>{ if(!held) return; held=false; btn.classList.remove('held'); stop(); };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,release));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+}
+holdToPlay($('#playAll'),()=>playBuf(S.L,S.R,0,1));
+holdToPlay($('#aud'),()=>{const x=extract();playBuf(x.L,x.R,x.t0,x.span);});
+const unlock=()=>{ac();document.removeEventListener('touchend',unlock);document.removeEventListener('click',unlock);};
+document.addEventListener('touchend',unlock); document.addEventListener('click',unlock);
+$('#stop').addEventListener('click',stop);
+const softUpd=()=>{$('#softV').textContent=$('#soft').value+'%';};
+$('#soft').addEventListener('input',softUpd); softUpd();
+
+/* ---------- Loading ---------- */
+$('#file').addEventListener('change',async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  statusEl.textContent='Analyzing '+file.name+'…';
+  try{
+    const arr=await file.arrayBuffer();
+    const c=ac();
+    const buf=await new Promise((res,rej)=>{const p=c.decodeAudioData(arr,res,rej); if(p&&p.then) p.then(res,rej);});
+    const L=buf.getChannelData(0), R=buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0);
+    stop();
+    setTimeout(()=>{analyze(L,R,buf.sampleRate,file.name.replace(/\.[^.]+$/,''));},20);
+  }catch(err){ statusEl.textContent='Could not read that file'; }
+  e.target.value='';
+});
+$('#demo').addEventListener('click',()=>{ stop(); loadDemo(); });
+
+function makeDemo(){
+  const sr=44100, bpm=92, beat=60/bpm, dur=beat*8;
+  const n=Math.floor(dur*sr);
+  const L=new Float32Array(n), R=new Float32Array(n);
+  const add=(i,s,p)=>{ if(i<0||i>=n) return; const a=(p+1)*Math.PI/4; L[i]+=s*Math.cos(a); R[i]+=s*Math.sin(a); };
+  [0,2,2.5,4,6,7.5].forEach(kb=>{
+    const st=Math.floor(kb*beat*sr); let ph=0;
+    for(let j=0;j<sr*0.5;j++){const t=j/sr;const f=48+110*Math.exp(-t*28);ph+=2*Math.PI*f/sr;add(st+j,Math.sin(ph)*Math.exp(-t*7)*0.9,0);}
+  });
+  [1,3,5,7].forEach(sb=>{
+    const st=Math.floor(sb*beat*sr);
+    for(let j=0;j<sr*0.3;j++){const t=j/sr;const s=(Math.random()*2-1)*Math.exp(-t*16)*0.45+Math.sin(2*Math.PI*185*t)*Math.exp(-t*22)*0.35;add(st+j,s,-0.25);}
+  });
+  for(let h=0;h<16;h++){
+    const st=Math.floor(h*beat/2*sr); let prev=0;
+    for(let j=0;j<sr*0.08;j++){const t=j/sr;const r=Math.random()*2-1;const s=(r-prev)*0.5;prev=r;add(st+j,s*Math.exp(-t*55)*(h%2?0.18:0.28),0.8);}
+  }
+  for(let h=0;h<32;h++){
+    if(h%4===0) continue;
+    const st=Math.floor(h*beat/4*sr); let prev=0;
+    for(let j=0;j<sr*0.05;j++){const t=j/sr;const r=Math.random()*2-1;const s=(r-prev)*0.5;prev=r;add(st+j,s*Math.exp(-t*80)*0.12,-0.85);}
+  }
+  const notes=[55,55,65.41,49,55,55,73.42,49];
+  notes.forEach((fr,i)=>{
+    const st=Math.floor(i*beat*sr); let ph=0, lp=0;
+    for(let j=0;j<beat*sr*0.9;j++){const t=j/sr;ph=(ph+fr/sr)%1;const saw=2*ph-1;lp+=0.06*(saw-lp);add(st+j,lp*Math.min(1,t*200)*Math.exp(-t*2.2)*0.55,-0.6);}
+  });
+  const chord=[220,261.63,329.63,392];
+  for(let i=0;i<n;i++){
+    const t=i/sr, env=Math.min(1,t*1.5)*Math.min(1,(dur-t)*3)*(0.8+0.2*Math.sin(2*Math.PI*0.5*t));
+    let l=0,r=0; chord.forEach(f=>{l+=Math.sin(2*Math.PI*f*0.996*t);r+=Math.sin(2*Math.PI*f*1.004*t);});
+    L[i]+=l*0.035*env; R[i]+=r*0.035*env;
+  }
+  let pk=0; for(let i=0;i<n;i++) pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
+  const s=0.9/pk; for(let i=0;i<n;i++){L[i]*=s;R[i]*=s;}
+  return {L,R,sr};
+}
+function loadDemo(){
+  statusEl.textContent='Building demo loop…';
+  setTimeout(()=>{const d=makeDemo();analyze(d.L,d.R,d.sr,'Demo loop');},20);
+}
+
+/* ---------- Render loop ---------- */
+function resize(){
+  const w=stage.clientWidth, h=stage.clientHeight;
+  renderer.setSize(w,h,false); camera.aspect=w/h;
+  camera.fov=w<h*1.2?48:35;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+function tick(){
+  if(play&&actx){
+    const el=(actx.currentTime-play.start)/play.dur;
+    if(el>=0&&el<=1){
+      playhead.visible=true;
+      playhead.position.x=-LX/2+Math.min(1,play.t0+el*play.span)*LX;
+    }
+  }
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+tick();
+updateSelection();
+loadDemo();
+})();
+</script>
+</body>
+</html>
