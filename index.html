@@ -19,6 +19,8 @@ body{max-width:720px;margin:0 auto;padding:8px 10px 16px}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 h1{font-size:16px;font-weight:500;margin:0;letter-spacing:.02em;white-space:nowrap}
 h1 span{color:var(--caramel)}
+.titleblock{display:flex;flex-direction:column;line-height:1.1}
+.ver{font:10px 'JetBrains Mono',monospace;color:var(--mute);margin-top:2px}
 .hbtns{display:flex;gap:6px}
 #stage{position:relative;height:34vh;min-height:140px;border:1px solid var(--line);border-radius:12px 12px 0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#424C60 0%,#313043 80%)}
 #c{display:block;width:100%;height:100%;touch-action:none}
@@ -65,7 +67,7 @@ button.primary{background:var(--caramel);color:var(--ink);border-color:var(--car
 </head>
 <body>
 <header>
-  <h1>3D Sample <span>Engine</span></h1>
+  <div class="titleblock"><h1>3D Sample <span>Engine</span></h1><div class="ver">v0.1.0</div></div>
   <div class="hbtns">
     <label class="btn chip">Load sample<input id="file" type="file" accept="audio/*" hidden></label>
     <button id="demo" class="chip">Demo loop</button>
