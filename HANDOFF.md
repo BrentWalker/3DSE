@@ -1,14 +1,14 @@
-# 3D Wave (formerly 3D Wave): handoff for Jason
+# 3DSE (formerly 3DSE): handoff for Jason
 
-Formerly called Candy Bar. From Brent / BeatSmith, November 2026.
+The 3D bar view is called the 3D Wave. Prototype was formerly called Candy Bar. From Brent / BeatSmith, November 2026.
 
 ## The ask
 
-You're building the stem splitter for the Forge. Can some of that same separation tech go into 3D Wave so the slices sound cleaner? Right now 3D Wave separates sounds using only stereo position and frequency, and that has hard limits (explained below). A real separation model would fix most of them.
+You're building the stem splitter for the Forge. Can some of that same separation tech go into 3DSE so the slices sound cleaner? Right now 3DSE separates sounds using only stereo position and frequency, and that has hard limits (explained below). A real separation model would fix most of them.
 
 Open `index.html` in any browser. No build step, no server. Everything is in that one file.
 
-## What 3D Wave is
+## What 3DSE is
 
 A sampler where the waveform is drawn as a 3D bar, like a candy bar at a slight angle:
 
@@ -131,4 +131,4 @@ The prototype is web first (Forge Workflow), so a browser path is ideal: ONNX Ru
 | `playBuf(L, R, t0, span)` | Plays through Web Audio and drives the playhead |
 | `makeDemo()` | Synthesizes the demo loop |
 
-Live version: https://brentwalker.github.io/3DWave/
+Live version: https://brentwalker.github.io/3DSE/

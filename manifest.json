@@ -1,1 +1,1 @@
-{"name":"3D Wave","short_name":"3D Wave","start_url":".","display":"standalone","background_color":"#313043","theme_color":"#313043","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{"name":"3D Sample Engine","short_name":"3DSE","start_url":".","display":"standalone","background_color":"#313043","theme_color":"#313043","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"}]}
